@@ -8,9 +8,9 @@ import {
 } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import CommonHeader from "../components/CommonHeader";
-import HomeEquity from "../hometips/HomeEquity";
-import HomeFutures from "../hometips/HomeFuture";
-import HomeOptions from "../hometips/HomeOptions";
+import HomeEquity from "../hometips/HomeEquity"
+import HomeFutures from "../hometips/HomeFuture"
+import HomeOptions from "../hometips/HomeOptions"
 import { useTheme } from "../../context/ThemeContext";
 import { LightColors, DarkColors } from "../../theme/colors";
 import i18n from "../../i18n";

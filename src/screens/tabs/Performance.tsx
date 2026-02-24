@@ -1,27 +1,31 @@
 import React, { useState, useContext } from "react";
-import { View, StyleSheet,  ScrollView } from "react-native";
+import { View, StyleSheet, ScrollView } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
+
 import CommonHeader from "../components/CommonHeader";
 import Carousel from "../success/Carousel";
 import Performancebuttons from "../components/Performancebuttons";
+
 import Equity from "../buttontips/Equity";
 import Futures from "../buttontips/Futures";
 import Options from "../buttontips/Options";
+
 import { useTheme } from "../../context/ThemeContext";
 import { LightColors, DarkColors } from "../../theme/colors";
 import i18n from "../../i18n";
 import { LanguageContext } from "../../context/LanguageContext";
 
-//const { height } = Dimensions.get("window");
-
 type TabType = "Equity" | "Futures" | "Options";
 type DurationType = "1D" | "1W" | "1M";
 
-export default function Home({ navigation }: any) {
-  const { isDark } = useTheme(); 
+export default function Performance({ navigation }: any) {
+  const { isDark } = useTheme();
   const colors = isDark ? DarkColors : LightColors;
-  const { reloadKey } = useContext(LanguageContext); 
-  const [selectedTab, setSelectedTab] = useState<TabType>("Equity");
+  const { reloadKey } = useContext(LanguageContext);
+
+  const [selectedTab, setSelectedTab] =
+    useState<TabType>("Equity");
+
   const [selectedDuration, setSelectedDuration] =
     useState<DurationType>("1D");
 
@@ -33,7 +37,6 @@ export default function Home({ navigation }: any) {
       end={{ x: 1, y: 0.5 }}
     >
       <View key={reloadKey} style={styles.container}>
-
         <CommonHeader
           title={i18n.t("past_performance")}
           navigation={navigation}
@@ -45,13 +48,17 @@ export default function Home({ navigation }: any) {
           style={[
             styles.card,
             {
-              backgroundColor: isDark ? "#1a1a1a" : "#FFFFFF",
+              backgroundColor: isDark
+                ? "#1a1a1a"
+                : "#FFFFFF",
             },
           ]}
         >
           <Performancebuttons
-            onTabChange={(tab) => setSelectedTab(tab)}
-            onDurationChange={(d) => setSelectedDuration(d)}
+            selectedTab={selectedTab}
+            selectedDuration={selectedDuration}
+            onTabChange={setSelectedTab}
+            onDurationChange={setSelectedDuration}
           />
 
           <ScrollView showsVerticalScrollIndicator={false}>
@@ -77,11 +84,9 @@ const styles = StyleSheet.create({
   gradient: {
     flex: 1,
   },
-
   container: {
     flex: 1,
   },
-
   card: {
     flex: 1,
     borderTopLeftRadius: 40,
