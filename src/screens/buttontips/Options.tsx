@@ -1,31 +1,47 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import TipsCard from "../components/TipsCard";
+import PastPerformanceService from "../../service/PastPerformanceService";
 
 import { useTheme } from "../../context/ThemeContext";
 import i18n from "../../i18n";
 
 type DurationType = "1D" | "1W" | "1M";
+interface Props {
+  duration: DurationType;
+  fromDate: Date | null;
+  toDate: Date | null;
+}
 
-export default function Options({ duration }: { duration: DurationType }) {
+export default function Options({ duration,fromDate,toDate, }:Props) {
   const { isDark } = useTheme(); // 🌙 theme (unchanged)
 
-  const optionsData: Record<DurationType, any[]> = {
-    "1D": [
-      { symbol: "ACC-DEC", t1: 2310, t2: 2340, t3: 2390 },
-    ],
+  const [data, setData] = useState<any[]>([]);
 
-    "1W": [
-      { symbol: "ACC-DEC", t1: 2350, t2: 2400, t3: 2460 },
-    ],
+  useEffect(() => {
+    loadData();
+  }, [duration, fromDate, toDate]);
 
-    "1M": [
-      { symbol: "ACC-DEC", t1: 2480, t2: 2550, t3: 2620 },
-      { symbol: "RELIANCE-DEC", t1: 2450, t2: 2490, t3: 2550 },
-    ],
+  const loadData = async () => {
+    try {
+      let res;
+
+      if (fromDate && toDate) {
+        res = await PastPerformanceService.getTipsByDate(
+          "OPTIONS",
+          fromDate.toISOString().split("T")[0],
+          toDate.toISOString().split("T")[0]
+        );
+      } else {
+        res = await PastPerformanceService.getTips("OPTIONS", duration);
+      }
+
+      setData(res);
+    } catch (e) {
+      console.log("❌ OPTIONS FETCH ERROR:", e);
+    }
   };
 
-  const data = optionsData[duration];
 
   return (
     <View>
@@ -40,14 +56,17 @@ export default function Options({ duration }: { duration: DurationType }) {
       </Text>
 
       {data.map((item, index) => (
-        <TipsCard
+        <TipsCard       
           key={index}
-          symbol={item.symbol}
-          t1={item.t1}
-          t2={item.t2}
-          t3={item.t3}
-          isBuy
-        />
+        symbol={item.stockCode}
+        stockPrice={item.stockPrice}
+        isBuy={item.stockType === "BUY"}
+        isOptions={true}
+        atm={item.atm}
+        otm={item.otm}
+        targetPrice={item.targetPrice}
+        targetReached={item.targetReached}
+      />
       ))}
     </View>
   );

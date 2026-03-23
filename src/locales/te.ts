@@ -88,7 +88,6 @@ rule_special_character: "ప్రత్యేక చిహ్నం",
 
 password_changed_success: "మీ పాస్‌వర్డ్ విజయవంతంగా\nమార్చబడింది",
 
-
 drawer_my_profile: "నా ప్రొఫైల్",
 drawer_app_preferences: "యాప్ సెట్టింగ్స్",
 drawer_about: "గురించి",
@@ -102,12 +101,11 @@ android_version: "ఆండ్రాయిడ్ వెర్షన్ 0.1.0",
 
 notifications: "నోటిఫికేషన్లు",
 notification_target_reached: "టార్గెట్ 1 విజయవంతంగా పూర్తైంది",
-
-notification_1_min_ago: "1 నిమిషం క్రితం",
-notification_7_mins_ago: "7 నిమిషాల క్రితం",
-notification_45_mins_ago: "45 నిమిషాల క్రితం",
-notification_1_hr_ago: "1 గంట క్రితం",
-
+  no_notifications: "నోటిఫికేషన్లు లేవు",
+  notification_just_now: "ఇప్పుడే",
+  mins_ago: "నిమిషాల క్రితం",
+  hr_ago: "గంట క్రితం",
+  day_ago: "రోజు క్రితం",
 
 about_us: "మా గురించి",
 why_choose_us: "మమ్మల్ని ఎందుకు ఎంచుకోవాలి?",

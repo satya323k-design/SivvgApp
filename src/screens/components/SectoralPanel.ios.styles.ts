@@ -7,7 +7,7 @@ export const iosStyles = StyleSheet.create({
     marginTop: 10,
     justifyContent: "space-between",
   },
-
+   
   leftBar: {
     marginTop: 10,
     bottom:52,
@@ -16,7 +16,7 @@ export const iosStyles = StyleSheet.create({
     backgroundColor: "#1E3A8A",
     borderRadius: 40,
     alignItems: "center",
-
+     
     // iOS shadow
     shadowColor: "#000",
     shadowOpacity: 0.25,
@@ -31,6 +31,11 @@ export const iosStyles = StyleSheet.create({
     
   },
 
+emptyText: {
+  textAlign: "center",
+  marginTop: 40,
+  fontSize: 16,
+},
   circleBase: {
     height: 70,
     width: 70,

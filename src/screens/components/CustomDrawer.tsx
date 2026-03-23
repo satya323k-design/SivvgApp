@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -11,12 +11,27 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../context/ThemeContext";
 import i18n from "../../i18n";
 import { LanguageContext } from "../../context/LanguageContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function CustomDrawer(props: any) {
   const { navigation } = props;
   const { isDark } = useTheme(); // ✅ THEME (UNCHANGED)
   const { reloadKey } = useContext(LanguageContext); // ✅ LANGUAGE REFRESH
 
+   const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+  loadUserId();
+}, []);
+
+const loadUserId = async () => {
+  try {
+    const id = await AsyncStorage.getItem("USER_ID");
+    setUserId(id);
+  } catch (error) {
+    console.log("Drawer User ID Error", error);
+  }
+};
   const DrawerItem = ({
     icon,
     label,
@@ -71,7 +86,7 @@ export default function CustomDrawer(props: any) {
 
           {/* ✅ LANGUAGE APPLIED */}
           <Text style={styles.username}>
-            {i18n.t("drawer_username")}
+             {userId || i18n.t("drawer_username")}
           </Text>
         </View>
       </LinearGradient>

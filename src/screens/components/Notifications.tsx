@@ -1,16 +1,19 @@
-import React, { useContext } from "react";
+import React, { useEffect, useState, useContext } from "react";
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 
 import LinearGradient from "react-native-linear-gradient";
 import Icon from "react-native-vector-icons/Ionicons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
+import NotificationService from "../../service/NotificationService";
+import FCMService from "../../service/fcmService";
 import { LanguageContext } from "../../context/LanguageContext";
 import i18n from "../../i18n";
 
@@ -20,19 +23,61 @@ const styles =
     ? require("./Notification.styles.ios").default
     : require("./Notification.styles.android").default;
 
-const HEADER_HEIGHT = 150;
-
-const notifications = [
-  { id: "1", symbol: "GODREJCP", message: "notification_target_reached", time: "notification_1_min_ago" },
-  { id: "2", symbol: "ADANIENT", message: "notification_target_reached", time: "notification_7_mins_ago" },
-  { id: "3", symbol: "COLPAL", message: "notification_target_reached", time: "notification_45_mins_ago" },
-  { id: "4", symbol: "ANGELONE", message: "notification_target_reached", time: "notification_1_hr_ago" },
-];
+const HEADER_HEIGHT = 200;
 
 export default function NotificationScreen({ navigation }: any) {
   const { colors, isDark } = useTheme();
   const { reloadKey } = useContext(LanguageContext);
   const insets = useSafeAreaInsets();
+
+
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
+  const loadNotifications = async () => {
+    try {
+      setLoading(true);
+      const data = await NotificationService.getAllNotifications();
+      setNotifications(data);
+    } catch (e) {
+      console.log("Notification Error", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+
+  // 1️⃣ Initial load
+  loadNotifications();
+
+  // 2️⃣ Refresh when push comes (foreground)
+  const unsubscribe = FCMService.listenForeground(() => {
+    loadNotifications();
+  });
+
+  return () => {
+    unsubscribe(); // cleanup
+  };
+
+}, []);
+
+
+  /* 🔹 Time Formatter */
+  const formatTime = (date: string) => {
+    if (!date) return "";
+    const diff = Date.now() - new Date(date).getTime();
+    const mins = Math.floor(diff / 60000);
+
+    if (mins < 1) return i18n.t("notification_just_now");
+    if (mins < 60) return `${mins} ${i18n.t("mins_ago")}`;
+    if (mins < 1440)
+      return `${Math.floor(mins / 60)} ${i18n.t("hr_ago")}`;
+    return `${Math.floor(mins / 1440)} ${i18n.t("day_ago")}`;
+  };
 
   const renderItem = ({ item }: any) => (
     <View
@@ -46,15 +91,16 @@ export default function NotificationScreen({ navigation }: any) {
     >
       <View style={styles.cardContent}>
         <Text style={[styles.symbol, { color: colors.textPrimary }]}>
-          {item.symbol} -{" "}
+           {item.stockCode} -{" "}
         </Text>
         <Text style={[styles.message, { color: colors.textPrimary }]}>
-          {i18n.t(item.message)}
+          {item.message}
         </Text>
       </View>
 
       <Text style={[styles.time, { color: colors.textSecondary }]}>
-        {i18n.t(item.time)}
+        {/* {i18n.t(item.time)} */}
+       {formatTime(item.createdAt)}
       </Text>
     </View>
   );
@@ -67,7 +113,8 @@ export default function NotificationScreen({ navigation }: any) {
       {/* HEADER */}
       <LinearGradient
         colors={[colors.gradientStart, colors.gradientEnd]}
-        style={[styles.header, { height: HEADER_HEIGHT + insets.top }]}
+        style={[styles.header, 
+          { height: HEADER_HEIGHT + insets.top}]}
       >
         <View
           style={{
@@ -96,19 +143,29 @@ export default function NotificationScreen({ navigation }: any) {
       <View
         style={[
           styles.body,
+
           {
             backgroundColor: colors.background,
-            marginTop: HEADER_HEIGHT + insets.top,
+            //marginTop: HEADER_HEIGHT + insets.top,
           },
         ]}
       >
+        {loading ? (
+          <ActivityIndicator size="large" color={colors.textPrimary} />
+        ) : (
         <FlatList
           data={notifications}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={{ paddingBottom: 10 }}
+           ListEmptyComponent={
+              <Text style={{ textAlign: "center", marginTop: 40 }}>
+                {i18n.t("no_notifications")}
+              </Text>
+            }
         />
+        )}
       </View>
     </View>
   );

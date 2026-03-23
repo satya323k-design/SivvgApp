@@ -1,14 +1,52 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import SuccessCard from "../components/SuccessCard";
 import i18n from "../../i18n";
+import PerformanceService from "../../service/PastPerformanceService";
+import { ActivityIndicator } from "react-native";
 
 export default function Optionsrate() {
-  const tipsData = {
-    oneDay: { total: 6, passed: 5, failed: 1 },
-    oneWeek: { total: 20, passed: 15, failed: 5 },
-    oneMonth: { total: 50, passed: 25, failed: 25 },
+   const [tipsData, setTipsData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadRate();
+  }, []);
+
+  const loadRate = async () => {
+    try {
+      const res = await PerformanceService.getCategoryPerformance("OPTIONS");
+
+      console.log("🔥 OPTIONS RESPONSE:", res);
+
+      const mapped = {
+        oneDay: { total: 0, passed: 0, failed: 0 },
+        oneWeek: { total: 0, passed: 0, failed: 0 },
+        oneMonth: { total: 0, passed: 0, failed: 0 },
+      };
+
+      res.periods.forEach((p: any) => {
+        const obj = {
+          total: p.totalTips,
+          passed: p.successTips,
+          failed: p.totalTips - p.successTips,
+        };
+
+        if (p.period === "1D") mapped.oneDay = obj;
+        if (p.period === "1W") mapped.oneWeek = obj;
+        if (p.period === "1M") mapped.oneMonth = obj;
+      });
+
+      setTipsData(mapped);
+    } catch (e) {
+      console.log("❌ OPTIONS RATE ERROR:", e);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  if (loading || !tipsData) {
+    return <ActivityIndicator size="large" color="#1E2A78" />;
+  }
   return (
     <SuccessCard
       title={i18n.t("options_success_rate")}

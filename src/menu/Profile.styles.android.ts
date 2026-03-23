@@ -25,6 +25,7 @@ export default StyleSheet.create({
   card: {
     marginHorizontal: 20,
     padding: 20,
+    maxHeight:800,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.35)",
@@ -38,6 +39,7 @@ export default StyleSheet.create({
     borderRadius: 30,
     paddingHorizontal: 15,
     height: 50,
+    marginTop:15,
     marginBottom: 20,
   },
 

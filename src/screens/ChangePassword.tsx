@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ImageBackground,
   Platform,
+  Alert,
 } from "react-native";
 
 import LinearGradient from "react-native-linear-gradient";
@@ -17,8 +18,9 @@ import { LanguageContext } from "../context/LanguageContext";
 
 import { androidStyles } from "./ChangePassword.android.styles";
 import { iosStyles } from "./ChangePassword.ios.styles";
+import AuthService from "../service/AuthService"; 
 
-export default function ChangePassword({ navigation }: any) {
+export default function ChangePassword({ navigation, route }: any) {
   // ✅ Hooks — always first
   const { theme } = useTheme();
   useContext(LanguageContext);
@@ -26,6 +28,15 @@ export default function ChangePassword({ navigation }: any) {
   const styles = Platform.OS === "ios" ? iosStyles : androidStyles;
   const isLight = theme === "light";
 
+    const params = route?.params || {};
+  const userId = params.userId;
+
+  
+   if (!userId) {
+    Alert.alert("Error", "User data missing. Please try again.");
+    navigation.replace("Login");
+    return null;
+  }
   // ---------------- STATE ----------------
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -39,8 +50,11 @@ export default function ChangePassword({ navigation }: any) {
   const [isPassTouched, setIsPassTouched] = useState(false);
   const [isConfirmTouched, setIsConfirmTouched] = useState(false);
 
+  const [loading, setLoading] = useState(false);
+
+
   // ---------------- VALIDATION ----------------
-  const validateAndSubmit = () => {
+  const validateAndSubmit = async () => {
     let valid = true;
 
     setIsPassTouched(true);
@@ -90,9 +104,48 @@ export default function ChangePassword({ navigation }: any) {
       setConfirmError(i18n.t("err_passwords_do_not_match"));
       return;
     }
+const payload = {
+      userId: userId,             
+      newPassword: password,
+      confirmPassword: confirm,
+    };
 
-    navigation.navigate("Success");
+    console.log("📤 RESET PASSWORD FINAL PAYLOAD:", payload);
+
+    try {
+      setLoading(true);
+
+      const response = await AuthService.resetPassword(payload);
+
+      setLoading(false);
+
+      console.log("🎉 PASSWORD RESET SUCCESS:", response);
+
+      Alert.alert("Success", "Password reset successful", [
+        {
+          text: "OK",
+          onPress: () => {
+            // 🔥 AFTER RESET → GO TO LOGIN
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "Login" }],
+            });
+          },
+        },
+      ]);
+
+    } catch (error: any) {
+      setLoading(false);
+
+      console.log("❌ RESET PASSWORD ERROR:", error?.response?.data || error.message);
+
+      Alert.alert(
+        "Error",
+        error?.response?.data || "Failed to reset password"
+      );
+    }
   };
+  
 
   // ---------------- UI ----------------
   return (

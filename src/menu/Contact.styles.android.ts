@@ -107,4 +107,38 @@ export default StyleSheet.create({
     marginTop: 14,
     color: "red",
   },
+
+  confirmButtons: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  marginTop: 15,
+},
+
+confirmBtn: {
+  flex: 1,
+  backgroundColor: "#1e2a78",
+  paddingVertical: 10,
+  borderRadius: 20,
+  alignItems: "center",
+  marginRight: 8,
+},
+
+cancelBtn: {
+  flex: 1,
+  backgroundColor: "#ccc",
+  paddingVertical: 10,
+  borderRadius: 20,
+  alignItems: "center",
+  marginLeft: 8,
+},
+
+confirmText: {
+  color: "#fff",
+  fontWeight: "600",
+},
+
+cancelText: {
+  color: "#333",
+  fontWeight: "600",
+},
 });

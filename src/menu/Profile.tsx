@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,8 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import i18n from "../i18n";
 import { LanguageContext } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
+import ProfileService from "../service/ProfileService";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /* ✅ Platform styles loader */
 const styles =
@@ -26,13 +28,30 @@ const styles =
 export default function Profile({ navigation }: any) {
   const { reloadKey } = useContext(LanguageContext);
   const [showPassword, setShowPassword] = useState(false);
+   const [profile, setProfile] = useState<any>(null);
 
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
+ useEffect(() => {
+  loadProfile();
+}, []);
+
+const loadProfile = async () => {
+  try {
+    const userId = await AsyncStorage.getItem("USER_ID");
+
+    if (!userId) return;
+
+    const data = await ProfileService.getProfile(userId);
+    setProfile(data);
+  } catch (err) {
+    console.log("Profile Load Error", err);
+  }
+}
   return (
     <View key={reloadKey} style={{ flex: 1 }}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={isDark ? "light-content" : "light-content"} />
 
       {/* Gradient background */}
       <LinearGradient
@@ -54,7 +73,7 @@ export default function Profile({ navigation }: any) {
             </Text>
 
             <TouchableOpacity style={styles.editIconWrapper}>
-              <Ionicons name="pencil" size={22} color="#fff" />
+              {/* <Ionicons name="pencil" size={22} color="#fff" /> */}
             </TouchableOpacity>
           </View>
 
@@ -75,21 +94,25 @@ export default function Profile({ navigation }: any) {
               ]}
             >
               {/* USER ID */}
-              <View style={styles.inputBox}>
-                <Ionicons name="person" size={22} color="#1E2A78" />
+              <View style={[styles.inputBox, isDark && { backgroundColor: "rgba(0,0,0,0.55)" }]}>
+                <Ionicons name="person" size={22} color={isDark ? "#E4E8EC" : "#1E2A78"}/>
                 <TextInput
-                  style={styles.input}
-                  defaultValue="John_ID77"
+                   style={[styles.input, isDark && { color: "#FFFFFF" }]}
+              placeholder={i18n.t("user_id")}
+              placeholderTextColor={isDark ? "#94A3B8" : "#777"}
+                  value={profile?.userId || ""}
                 />
               </View>
 
               {/* PASSWORD */}
-              <View style={styles.inputBox}>
-                <Ionicons name="lock-closed" size={22} color="#1E2A78" />
+              <View  style={[styles.inputBox, isDark && { backgroundColor: "rgba(0,0,0,0.55)" }]}>
+                <Ionicons name="lock-closed" size={22} color={isDark ? "#E4E8EC" : "#1E2A78"}/>
                 <TextInput
-                  style={styles.input}
-                  secureTextEntry={!showPassword}
-                  defaultValue="********"
+                style={[styles.input, isDark && { color: "#FFFFFF" }]}
+              placeholder={i18n.t("password")}
+              placeholderTextColor={isDark ? "#94A3B8" : "#777"}
+              secureTextEntry={!showPassword}
+              defaultValue="********"
                 />
                 <TouchableOpacity
                   onPress={() => setShowPassword(!showPassword)}
@@ -97,43 +120,51 @@ export default function Profile({ navigation }: any) {
                   <Ionicons
                     name={showPassword ? "eye" : "eye-off"}
                     size={22}
-                    color="#1E2A78"
+                     color={isDark ? "#E4E8EC" : "#1E2A78"}
                   />
                 </TouchableOpacity>
               </View>
 
               {/* EMAIL */}
-              <View style={styles.inputBox}>
-                <Ionicons name="mail" size={22} color="#1E2A78" />
+              <View  style={[styles.inputBox, isDark && { backgroundColor: "rgba(0,0,0,0.55)" }]}>
+                <Ionicons name="mail" size={22}  
+                 color={isDark ? "#E4E8EC" : "#1E2A78"} />
                 <TextInput
-                  style={styles.input}
-                  defaultValue="john420@gmail.com"
+                  style={[styles.input, isDark && { color: "#FFFFFF" }]}
+              placeholder={i18n.t("email")}
+              placeholderTextColor={isDark ? "#94A3B8" : "#777"}
+              value={profile?.email || ""}
+              keyboardType="email-address"
                 />
               </View>
 
               {/* PHONE */}
-              <View style={styles.inputBox}>
-                <Ionicons name="call" size={22} color="#1E2A78" />
+              <View style={[styles.inputBox, isDark && { backgroundColor: "rgba(0,0,0,0.55)" }]} >
+                <Ionicons name="call" size={22}    
+                color={isDark ? "#E4E8EC" : "#1E2A78"} />
                 <TextInput
-                  style={styles.input}
-                  defaultValue="9848321230"
+                  style={[styles.input, isDark && { color: "#FFFFFF" }]}
+              placeholder={i18n.t("phone_number")}
+              placeholderTextColor={isDark ? "#94A3B8" : "#777"}
+             value={profile?.phoneNumber || ""}
+              keyboardType="phone-pad"
                 />
               </View>
 
-              {/* Buttons */}
+              {/* Buttons
               <View style={styles.btnRow}>
-                <TouchableOpacity style={styles.btn}>
-                  <Text style={styles.btnText}>
+                <TouchableOpacity style={[styles.btn, isDark && { backgroundColor: "rgba(0,0,0,0.60)" }]}>
+                  <Text style={[styles.btnText, isDark && { color: "#FFFFFF" }]}>
                     {i18n.t("update")}
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.btn}>
-                  <Text style={styles.btnText}>
+                <TouchableOpacity style={[styles.btn, isDark && { backgroundColor: "rgba(0,0,0,0.60)" }]}>
+                  <Text style={[styles.btnText, isDark && { color: "#FFFFFF" }]}>
                     {i18n.t("delete")}
                   </Text>
                 </TouchableOpacity>
-              </View>
+              </View> */}
             </View>
           </ScrollView>
         </SafeAreaView>

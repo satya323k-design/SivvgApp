@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "344604565577",
+    "project_id": "sivvg-trading-core-services",
+    "storage_bucket": "sivvg-trading-core-services.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:344604565577:android:4455a1f5fd3f8758911f98",
+        "android_client_info": {
+          "package_name": "com.finalapp1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfPpTBwCe5pUjkrLgRvbhmwG5xxhiKJQk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

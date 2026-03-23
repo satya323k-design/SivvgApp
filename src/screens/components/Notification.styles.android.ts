@@ -29,8 +29,8 @@ export default StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     marginTop: -20,
-    bottom:220,
-    paddingTop: 44,
+    //bottom:220,
+    paddingTop: 24,
   },
 
  card: {

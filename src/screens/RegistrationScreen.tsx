@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ImageBackground,
   Platform,
+  Alert,
 } from "react-native";
 
 import LinearGradient from "react-native-linear-gradient";
@@ -14,7 +15,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import i18n from "../i18n";
 import { useTheme } from "../context/ThemeContext";
 import { LanguageContext } from "../context/LanguageContext";
-
+import AuthService from "../service/AuthService";
 import { androidStyles  } from "./RegisterScreen.android.styles";
 import { iosStyles } from "./RegisterScreen.ios.styles";
 
@@ -29,7 +30,7 @@ export default function RegisterScreen({ navigation }: any) {
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phoneNumber, setPhone] = useState("");
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState("");
 
@@ -39,7 +40,7 @@ export default function RegisterScreen({ navigation }: any) {
   const [errors, setErrors] = useState({
     username: "",
     email: "",
-    phone: "",
+    phoneNumber: "",
     dob: "",
     gender: "",
   });
@@ -47,17 +48,24 @@ export default function RegisterScreen({ navigation }: any) {
   const [valid, setValid] = useState({
     username: false,
     email: false,
-    phone: false,
+    phoneNumber: false,
     dob: false,
     gender: false,
   });
 
+  const [loading, setLoading] = useState(false);
+
+const genderMap: Record<string, string> = {
+  [i18n.t("male")]: "MALE",
+  [i18n.t("female")]: "FEMALE",
+  [i18n.t("others")]: "OTHER",
+};
 
   const formatDate = (date: Date) => {
     const day = date.getDate().toString().padStart(2, "0");
     const month = (date.getMonth() + 1).toString().padStart(2, "0");
     const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
+    return `${year}-${month}-${day}`;
   };
 
 
@@ -98,13 +106,13 @@ export default function RegisterScreen({ navigation }: any) {
 
     const phoneRegex = /^(\+91)?[6-9][0-9]{9}$/;
 
-    if (!phone.trim()) {
-      newErrors.phone = i18n.t("err_phone_required");
+    if (!phoneNumber.trim()) {
+      newErrors.phoneNumber = i18n.t("err_phone_required");
       validForm = false;
-    } else if (!phoneRegex.test(phone)) {
-      newErrors.phone = i18n.t("err_phone_invalid");
+    } else if (!phoneRegex.test(phoneNumber)) {
+      newErrors.phoneNumber = i18n.t("err_phone_invalid");
       validForm = false;
-    } else newValid.phone = true;
+    } else newValid.phoneNumber = true;
 
     if (!dob || !selectedDate || !isAge18OrAbove(selectedDate)) {
       newErrors.dob = i18n.t("err_age_18");
@@ -122,8 +130,35 @@ export default function RegisterScreen({ navigation }: any) {
     return validForm;
   };
 
-  const handleRegister = () => {
-    if (validate()) navigation.navigate("Login");
+   const handleRegister = async () => {
+   if (!validate()) return;
+
+    const payload = {
+      username: username.trim(),
+      email: email.trim(),
+      phoneNumber: phoneNumber.trim(),
+      dob: dob,           // yyyy-MM-dd
+      gender: genderMap[gender],    // MALE / FEMALE / OTHER
+    };
+
+    try {
+      setLoading(true);
+
+      const response = await AuthService.register(payload);
+      console.log("Register Success:", response);
+
+      navigation.navigate("Login");
+
+     } catch (error: any) {
+  console.log("Register Failed:", error);
+
+  if (error?.response?.data?.message) {
+    Alert.alert("Registration Failed", error.response.data.message);
+  } else {
+    Alert.alert("Error", "Server not reachable. Please try again.");
+  }
+}
+    
   };
 
   const getBorderColor = (field: keyof typeof errors) => {
@@ -234,7 +269,7 @@ export default function RegisterScreen({ navigation }: any) {
               style={[
                 styles.inputBox,
                 {
-                  borderColor: getBorderColor("phone"),
+                  borderColor: getBorderColor("phoneNumber"),
                   backgroundColor: isLight
                     ? "#FAFAFA"
                     : "rgba(0,0,0,0.55)",
@@ -254,13 +289,13 @@ export default function RegisterScreen({ navigation }: any) {
                   styles.input,
                   { color: isLight ? "#1E2A78" : "#F8FAFC" },
                 ]}
-                value={phone}
+                value={phoneNumber}
                 onChangeText={setPhone}
               />
             </View>
 
-            {errors.phone && (
-              <Text style={styles.errorText}>{errors.phone}</Text>
+            {errors.phoneNumber && (
+              <Text style={styles.errorText}>{errors.phoneNumber}</Text>
             )}
 
             <View
@@ -409,3 +444,6 @@ export default function RegisterScreen({ navigation }: any) {
     </View>
   );
 }
+
+
+

@@ -7,12 +7,13 @@ import {
   TextInput,
   StyleSheet,
   Platform,
+  Alert,
 } from "react-native";
 
 import MapView, { Marker } from "react-native-maps";
 import LinearGradient from "react-native-linear-gradient";
 import Icon from "react-native-vector-icons/Ionicons";
-
+import ContactService, { ContactType } from "../service/ContactService";
 import i18n from "../i18n";
 import { LanguageContext } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
@@ -86,9 +87,14 @@ export default function ContactScreen({ navigation }: any) {
   const { reloadKey } = useContext(LanguageContext);
   const isDark = theme === "dark";
 
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalType, setModalType] =
-    useState<"callback" | "email" | "chat" | null>(null);
+  //const [modalVisible, setModalVisible] = useState(false);
+  //const [modalType, setModalType] =
+    //useState<"callback" | "email" | "chat" | null>(null);
+const [modalVisible, setModalVisible] = useState(false);
+const [confirmModal, setConfirmModal] = useState(false);
+const [modalType, setModalType] = useState<ContactType | null>(null);
+const [message, setMessage] = useState("");
+const [sending, setSending] = useState(false);
 
   const initialRegion = {
     latitude: 17.7511,
@@ -97,14 +103,76 @@ export default function ContactScreen({ navigation }: any) {
     longitudeDelta: 0.012,
   };
 
-  const openModal = (type: any) => {
-    setModalType(type);
-    setModalVisible(true);
-  };
+  const openModal = (type: ContactType) => {
+
+  if (type === "CALLBACK") {
+    setConfirmModal(true);
+    return;
+  }
+
+  setModalType(type);
+  setModalVisible(true);
+};
+  //  const openModal = (type: ContactType) => {
+  //   setModalType(type);
+  //   setModalVisible(true);
+  // };
 
   const closeModal = () => {
     setModalVisible(false);
-    setModalType(null);
+
+    setTimeout(() => {
+      setModalType(null);
+      setMessage("");
+    }, 200);
+  };
+
+
+    const confirmCallback = async () => {
+  try {
+
+    await ContactService.sendContactRequest(
+      "CALLBACK",
+      "Request callback"
+    );
+    Alert.alert("Success", "Request submitted successfully");
+
+    setConfirmModal(false);
+
+  } catch (error: any) {
+
+    Alert.alert("Error", error.message);
+  }
+};
+ 
+   const handleSend = async () => {
+    if (!modalType) {
+      Alert.alert("Error", "Request type not selected");
+      return;
+    }
+
+    if (!message.trim()) {
+      Alert.alert("Error", "Please enter message");
+      return;
+    }
+
+    try {
+      setSending(true);
+
+      await ContactService.sendContactRequest(
+        modalType,
+        message.trim()
+      );
+
+      Alert.alert("Success", "Request submitted successfully");
+
+      closeModal();
+
+    } catch (error: any) {
+      Alert.alert("Error", error.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -154,7 +222,7 @@ export default function ContactScreen({ navigation }: any) {
           icon="call-outline"
           title={i18n.t("request_callback")}
           subtitle={i18n.t("request_callback_sub")}
-          onPress={() => openModal("callback")}
+          onPress={() => openModal("CALLBACK")}
           isDark={isDark}
         />
 
@@ -162,7 +230,7 @@ export default function ContactScreen({ navigation }: any) {
           icon="mail-outline"
           title={i18n.t("write_to_us")}
           subtitle={i18n.t("write_to_us_sub")}
-          onPress={() => openModal("email")}
+          onPress={() => openModal("EMAIL")}
           isDark={isDark}
         />
 
@@ -170,7 +238,7 @@ export default function ContactScreen({ navigation }: any) {
           icon="chatbubble-outline"
           title={i18n.t("chat_with_us")}
           subtitle={i18n.t("chat_with_us_sub")}
-          onPress={() => openModal("chat")}
+          onPress={() => openModal("CHAT")}
           isDark={isDark}
         />
       </LinearGradient>
@@ -185,19 +253,22 @@ export default function ContactScreen({ navigation }: any) {
             ]}
           >
             <Text style={styles.modalTitle}>
-              {modalType === "callback" && i18n.t("request_callback")}
-              {modalType === "email" && i18n.t("write_to_us")}
-              {modalType === "chat" && i18n.t("chat_with_us")}
+              {modalType === "EMAIL" && i18n.t("write_to_us")}
+              {modalType === "CHAT" && i18n.t("chat_with_us")}
             </Text>
 
             <TextInput
               placeholder={i18n.t("type_message")}
               multiline
+               value={message}
+              onChangeText={setMessage}
               style={styles.input}
             />
 
-            <TouchableOpacity style={styles.sendBtn}>
-              <Text style={styles.sendText}>{i18n.t("send")}</Text>
+            <TouchableOpacity style={styles.sendBtn} disabled={sending} onPress={handleSend}>
+              <Text style={styles.sendText}>
+                {sending ? "Sending..." : i18n.t("send")}
+                </Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={closeModal}>
@@ -208,6 +279,47 @@ export default function ContactScreen({ navigation }: any) {
           </View>
         </View>
       </Modal>
+
+      <Modal transparent visible={confirmModal} animationType="fade">
+  <View style={styles.modalOverlay}>
+    
+    <View
+      style={[
+        styles.modalBox,
+        { backgroundColor: isDark ? "#1a1a1a" : "#fff" },
+      ]}
+    >
+
+      <Text style={styles.modalTitle}>
+        {i18n.t("request_callback")}
+      </Text>
+
+      <Text style={{ textAlign: "center", marginVertical: 12 }}>
+        We will reach you in 24 hours
+      </Text>
+
+      <View style={styles.confirmButtons}>
+
+        <TouchableOpacity
+          style={styles.confirmBtn}
+          onPress={confirmCallback}
+        >
+          <Text style={styles.confirmText}>Confirm</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.cancelBtn}
+          onPress={() => setConfirmModal(false)}
+        >
+          <Text style={styles.cancelText}>Cancel</Text>
+        </TouchableOpacity>
+
+      </View>
+
+    </View>
+
+  </View>
+</Modal>
     </View>
   );
 }

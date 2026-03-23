@@ -67,7 +67,7 @@ export default function Welcome({ navigation }: any) {
         }),
       ])
     ).start();
-  }, );
+  },);
 
   const rotate = rotateAnim.interpolate({
     inputRange: [0, 1],
@@ -77,8 +77,7 @@ export default function Welcome({ navigation }: any) {
     inputRange: [0, 1],
     outputRange: [0.2, 0.9],
   });
-  const buttonText = i18n.t("start_journey");
-
+  const buttonText = String(i18n.t("start_journey"));
   return (
     <LinearGradient colors={["#FF2E4C", "#1E2A78"]} style={styles.container}>
       <SafeAreaView style={styles.safe}>
@@ -163,7 +162,7 @@ export default function Welcome({ navigation }: any) {
           </Text>
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => navigation.navigate("Login")}
+            onPress={() => navigation.navigate("PortfolioPreview")}
           >
             <LinearGradient
               colors={["#FF2E4C", "#1E2A78"]}
@@ -183,16 +182,16 @@ export default function Welcome({ navigation }: any) {
                     </SvgGradient>
                   </Defs>
 
-                  <SvgText
-                    x="50%"
-                    y="70%"
-                    fill="url(#btnTextGrad)"
-                    fontSize={normalize(18)}
-                    fontWeight="700"
-                    textAnchor="middle"
+                  <Text
+                    style={{
+                      fontSize: normalize(18),
+                      fontWeight: "700",
+                      color: "#FF2E4C",
+                      textAlign: "center",
+                    }}
                   >
                     {buttonText}
-                  </SvgText>
+                  </Text>
                 </Svg>
               </View>
             </LinearGradient>

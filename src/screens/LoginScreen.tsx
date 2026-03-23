@@ -7,6 +7,7 @@ import {
   ImageBackground,
   SafeAreaView,
   Platform,
+  Alert,
 } from "react-native";
 
 import LinearGradient from "react-native-linear-gradient";
@@ -14,7 +15,8 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 
 import { useTheme } from "../context/ThemeContext";
 import i18n from "../i18n";
-
+import AuthService from "../service/AuthService";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { androidStyles } from "./LoginScreen.android.styles";
 import { iosStyles } from "./LoginScreen.ios.styles";
 
@@ -25,19 +27,22 @@ export default function LoginScreen({ navigation }: any) {
   const { theme } = useTheme();
   const isLight = theme === "light";
 
-  const [showPassword, setShowPassword] = useState(false);
+const [showPassword, setShowPassword] = useState(false);
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
 
   const [errors, setErrors] = useState({ userId: "", password: "" });
+
   const [isUserIdValid, setIsUserIdValid] = useState(false);
   const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
+  // =================== VALIDATION ===================
+  const handleLogin = async () => {
     let valid = true;
     let newErrors: any = { userId: "", password: "" };
 
-   
+    // USER ID
     if (!userId.trim()) {
       newErrors.userId = i18n.t("err_userid_required");
       valid = false;
@@ -50,9 +55,12 @@ export default function LoginScreen({ navigation }: any) {
       newErrors.userId = i18n.t("err_userid_min_5");
       valid = false;
       setIsUserIdValid(false);
-    } else setIsUserIdValid(true);
+    } else {
+      setIsUserIdValid(true);
+    }
 
 
+   // PASSWORD
     const regex = {
       uppercase: /[A-Z]/,
       lowercase: /[a-z]/,
@@ -89,13 +97,50 @@ export default function LoginScreen({ navigation }: any) {
       newErrors.password = i18n.t("err_special_required");
       valid = false;
       setIsPasswordValid(false);
-    } else setIsPasswordValid(true);
+    } else {
+      setIsPasswordValid(true);
+    }
 
-    setErrors(newErrors);
-
-    if (valid) navigation.navigate("OtpVerification1");
+  setErrors(newErrors);
+    
+ const payload = {
+    userId: userId.trim(),      // 🔥 "SAT597"
+    password: password.trim(),
   };
 
+  if (loading) return;
+
+setLoading(true);
+
+try {
+   const response = await AuthService.login(payload);
+
+   await AsyncStorage.setItem("USER_ID", userId.trim());
+
+   Alert.alert("Success", "OTP sent...", [
+     {
+       text: "OK",
+       onPress: () => {
+         navigation.navigate("OtpVerification", {
+           userId: userId.trim(),
+           flow: "LOGIN",
+         });
+       },
+     },
+   ]);
+
+} catch (error: any) {
+
+   if (error.response?.data?.message) {
+     Alert.alert("Login Failed", error.response.data.message);
+   } else {
+     Alert.alert("Error", "Server not reachable.");
+   }
+
+} finally {
+   setLoading(false);
+}
+  }
   return (
     <ImageBackground
       source={require("../../assets/images/login.png")}
@@ -239,6 +284,7 @@ export default function LoginScreen({ navigation }: any) {
               </TouchableOpacity>
 
               <TouchableOpacity
+                disabled={loading}
                 style={[
                   styles.loginBtn,
                   {

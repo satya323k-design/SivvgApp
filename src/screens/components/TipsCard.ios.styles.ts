@@ -69,7 +69,7 @@ import { StyleSheet } from "react-native";
     backgroundColor: "#565E92",
     paddingVertical: 10,
     alignItems: "center",
-    borderRadius: 6,
+   
   },
 
   targetBoxDark: {
@@ -134,7 +134,7 @@ import { StyleSheet } from "react-native";
   progressThumb: {
     position: "absolute",
     top: -2,
-    marginLeft: -14,
+    marginLeft: -24,
     width: 24,
     height: 24,
     backgroundColor: "#fff",

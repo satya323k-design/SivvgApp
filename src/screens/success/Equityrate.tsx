@@ -1,14 +1,53 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import SuccessCard from "../components/SuccessCard";
 import i18n from "../../i18n";
+import PerformanceService from "../../service/PastPerformanceService";
+import { ActivityIndicator } from "react-native";
 
 export default function Equityrate() {
-  const tipsData = {
-    oneDay: { total: 10, passed: 9, failed: 1 },
-    oneWeek: { total: 40, passed: 32, failed: 8 },
-    oneMonth: { total: 90, passed: 67, failed: 23 },
+ 
+  const [tipsData, setTipsData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadRate();
+  }, []);
+
+  const loadRate = async () => {
+    try {
+      const res = await PerformanceService.getCategoryPerformance("EQUITY");
+
+      console.log("🔥 EQUITY RESPONSE:", res);
+
+      const mapped = {
+        oneDay: { total: 0, passed: 0, failed: 0 },
+        oneWeek: { total: 0, passed: 0, failed: 0 },
+        oneMonth: { total: 0, passed: 0, failed: 0 },
+      };
+
+      res.periods.forEach((p: any) => {
+        const obj = {
+          total: p.totalTips,
+          passed: p.successTips,
+          failed: p.totalTips - p.successTips,
+        };
+
+        if (p.period === "1D") mapped.oneDay = obj;
+        if (p.period === "1W") mapped.oneWeek = obj;
+        if (p.period === "1M") mapped.oneMonth = obj;
+      });
+
+      setTipsData(mapped);
+    } catch (e) {
+      console.log("❌ EQUITY RATE ERROR:", e);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  if (loading || !tipsData) {
+    return <ActivityIndicator size="large" color="#1E2A78" />;
+  }
   return (
     <SuccessCard
       title={i18n.t("equity_success_rate")}

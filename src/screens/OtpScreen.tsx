@@ -1,4 +1,4 @@
-import React, { useRef, useState, useContext } from "react";
+import React, { useRef, useState, useContext, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ImageBackground,
   Platform,
+  Alert,
 } from "react-native";
 
 import LinearGradient from "react-native-linear-gradient";
@@ -17,8 +18,10 @@ import { LanguageContext } from "../context/LanguageContext";
 
 import { androidStyles } from "./OtpScreen.android.styles";
 import { iosStyles } from "./OtpScreen.ios.styles";
+import AuthService from "../service/AuthService";
+import FCMService from "../service/fcmService";
 
-export default function OtpScreen({ navigation }: any) {
+export default function OtpScreen({ navigation, route }: any) {
 
   const { theme } = useTheme();
   const { reloadKey } = useContext(LanguageContext);
@@ -28,40 +31,139 @@ export default function OtpScreen({ navigation }: any) {
 
   const styles = Platform.OS === "ios" ? iosStyles : androidStyles;
 
+
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [loading, setLoading] = useState(false);
   const [isOtpValid, setIsOtpValid] = useState<boolean | null>(null);
 
 
-  const inputRefs = useRef<Array<TextInput | null>>([]);
+  const params = route?.params || {};
+  const userId = params.userId;
+  const flow = params.flow;
 
-  const handleOtpChange = (value: string, index: number) => {
-    if (/^\d$/.test(value) || value === "") {
-      const updated = [...otp];
-      updated[index] = value;
-      setOtp(updated);
-      setIsOtpValid(null);
+  const OTP_DURATION = 60; // seconds
+  const [secondsLeft, setSecondsLeft] = useState(OTP_DURATION);
+  const [canResend, setCanResend] = useState(false);
 
-      if (value && index < 5) {
-        inputRefs.current[index + 1]?.focus();
-      }
-
-      if (!value && index > 0) {
-        inputRefs.current[index - 1]?.focus();
-      }
-    }
+  const formatTime = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
-  const handleVerify = () => {
-    const code = otp.join("");
 
-    if (code.length < 6) {
-      setIsOtpValid(false);
+  useEffect(() => {
+    if (secondsLeft === 0) {
+      setCanResend(true);
       return;
     }
 
-    setIsOtpValid(true);
-    navigation.navigate("ChangePassword");
+    const timer = setInterval(() => {
+      setSecondsLeft(prev => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(timer); // ✅ cleanup (production important)
+  }, [secondsLeft]);
+
+
+ useEffect(() => {
+  if (!userId || !flow) {
+    Alert.alert("Error", "Session expired. Please login again.");
+    navigation.replace("Login");
+  }
+}, []);
+
+  const inputRefs = Array.from({ length: 6 }, () => useRef<TextInput>(null));
+
+  // -------- OTP CHANGE ----------
+  const handleOtpChange = (value: string, index: number) => {
+    if (/^\d$/.test(value) || value === "") {
+      const newOtp = [...otp];
+      newOtp[index] = value;
+      setOtp(newOtp);
+
+      if (value !== "" && index < 5) {
+        inputRefs[index + 1].current?.focus();
+      }
+    }
   };
+
+  // -------- VERIFY OTP ----------
+  const handleVerify = async () => {
+    if (otp.some(d => d === "")) {
+      Alert.alert("Error", "Enter complete OTP");
+      return;
+    }
+
+    const code = otp.join("").trim();
+
+    if (code.length !== 6) {
+      Alert.alert("Error", "OTP must be 6 digits");
+      return;
+    }
+const payload = {
+  userId: userId.trim(),
+  otp: code.trim(),
+};
+
+try {
+  setLoading(true);
+
+  const response = await AuthService.verifyOtp(payload);
+
+  setLoading(false);
+
+  // ❌ OTP invalid
+  if (!response.success) {
+    Alert.alert("Error", response.message || "Invalid OTP");
+    return;
+  }
+
+  // ✅ Register FCM (background, navigation block avvakudadhu)
+  try {
+    await FCMService.registerToken();
+  } catch (e) {
+    console.log("FCM register failed:", e);
+  }
+
+  Alert.alert("Success", "OTP verified successfully", [
+    {
+      text: "OK",
+      onPress: () => {
+        if (flow === "LOGIN") {
+          navigation.replace("ImportantNotice");
+        } else if (flow === "CHANGE_PASSWORD") {
+          navigation.replace("ChangePassword", { userId });
+        }
+      },
+    },
+  ]);
+
+} catch (error: any) {
+  setLoading(false);
+  Alert.alert("Error", "Invalid OTP");
+}
+  }
+
+  // -------- RESEND OTP ----------
+ const handleResend = async () => {
+  if (!canResend) return;
+
+  try {
+    await AuthService.resendOtp({ userId: userId.trim() });
+
+    Alert.alert("Success", "OTP resent successfully");
+
+    setOtp(["", "", "", "", "", ""]);
+    inputRefs[0].current?.focus();
+
+    setSecondsLeft(OTP_DURATION);
+    setCanResend(false);
+
+  } catch (error) {
+    Alert.alert("Error", "Failed to resend OTP");
+  }
+};
 
   return (
     <View key={reloadKey} style={{ flex: 1 }}>
@@ -103,7 +205,7 @@ export default function OtpScreen({ navigation }: any) {
               {otp.map((digit, index) => (
                 <TextInput
                   key={index}
-                  ref={(ref) => (inputRefs.current[index] = ref)}
+                  ref={inputRefs[index]}
                   style={[
                     styles.otpBox,
                     {
@@ -127,11 +229,18 @@ export default function OtpScreen({ navigation }: any) {
             </View>
 
             <View style={styles.resendRow}>
-              <TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleResend}
+                disabled={!canResend}>
                 <Text
                   style={[
                     styles.resendText,
-                    { color: isLight ? "#01d5ff" : "#60A5FA" },
+                    {
+                      color: canResend
+                        ? (isLight ? "#01d5ff" : "#60A5FA")
+                        : "#999",
+                    },
+
                   ]}
                 >
                   {i18n.t("resend_otp")}
@@ -139,19 +248,22 @@ export default function OtpScreen({ navigation }: any) {
               </TouchableOpacity>
 
               <Text style={[styles.timerText, { color: "#FFF" }]}>
-                0:59
+                {formatTime(secondsLeft)}
               </Text>
             </View>
 
-            <TouchableOpacity
-              style={[
-                styles.verifyBtn,
-                {
-                  backgroundColor: isLight ? "#FFF" : "#1a1a1a",
-                },
-              ]}
-              onPress={handleVerify}
-            >
+           <TouchableOpacity
+  disabled={loading}
+  style={[
+    styles.verifyBtn,
+    {
+      backgroundColor: isLight ? "#FFF" : "#1a1a1a",
+      opacity: loading ? 0.6 : 1,
+    },
+  ]}
+  onPress={handleVerify}
+>
+            
               <Text
                 style={[
                   styles.verifyText,

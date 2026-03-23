@@ -103,11 +103,11 @@ android_version: "एंड्रॉइड वर्जन 0.1.0",
 
 notifications: "सूचनाएं",
 notification_target_reached: "टार्गेट 1 सफलतापूर्वक पूरा हुआ",
-
-notification_1_min_ago: "1 मिनट पहले",
-notification_7_mins_ago: "7 मिनट पहले",
-notification_45_mins_ago: "45 मिनट पहले",
-notification_1_hr_ago: "1 घंटे पहले",
+  no_notifications: "कोई सूचना नहीं",
+  notification_just_now: "अभी अभी",
+  mins_ago: "मिनट पहले",
+  hr_ago: "घंटे पहले",
+  day_ago: "दिन पहले",
 
 
 about_us: "हमारे बारे में",

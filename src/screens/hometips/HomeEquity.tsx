@@ -1,40 +1,106 @@
-import { View,  StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Text } from "react-native";
 import TipsCard from "../components/TipsCard";
+import TipsService from "../../service/TipsService";
+import { useEffect, useState } from "react";
 
 export default function HomeEquity() {
-  const data = [
-    { symbol: "PEL-1343", t1: 1358, t2: 1373, t3: 1388,type:"BUY" },
-    { symbol: "CDSL-1443", t1: 1458, t2: 1473, t3: 1488, type:"BUY"},
-     { symbol: "PEL-1343", t1: 1358, t2: 1373, t3: 1388, type:"BUY"},
-    { symbol: "CDSL-1440", t1: 1420, t2: 1400, t3: 1380, type:"SELL"},
-     { symbol: "PEL-1343", t1: 1358, t2: 1373, t3: 1388, type:"BUY"},
-    { symbol: "CDSL-1443", t1: 1458, t2: 1473, t3: 1488, type:"BUY"},
-    
-  ];
+
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadEquityTips();
+  }, []);
+
+  const loadEquityTips = async () => {
+    try {
+
+      const res = await TipsService.getTips("EQUITY");
+      console.log("✅ EQUITY TIPS:", res);
+
+      setData(res?.data ?? []);
+
+    } catch (error) {
+
+      console.log("❌ EQUITY FETCH FAILED");
+
+    } finally {
+
+      setLoading(false);
+
+    }
+  };
+
+  if (loading) {
+    return <ActivityIndicator size="large" color="#1E2A78" />;
+  }
 
   return (
     <View>
-       <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
-              >
-      {data.map((item, index) => (
-        <TipsCard
-          key={index}
-          symbol={item.symbol}
-          t1={item.t1}
-          t2={item.t2}
-          t3={item.t3}
-          isBuy={item.type === "BUY"} 
-        />
-      ))}
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+
+        {/* 🔹 No Tips UI */}
+        {data.length === 0 ? (
+          <View style={styles.noTipsBox}>
+            <Text style={styles.noTipsTitle}>EQUITY Tips Not Available Today</Text>
+            <Text style={styles.noTipsSub}>
+              Our analysts are preparing the best opportunities. 
+              Please check again later.
+            </Text>
+          </View>
+        ) : (
+
+          data.map((item, index) => (
+            <TipsCard
+              key={index}
+              symbol={item.stockCode}
+              stockPrice={item.stockPrice}
+              isBuy={item.stockType === "BUY"}
+              t1={item.t1}
+              t2={item.t2}
+              t3={item.t3}
+              t1Reached={item.t1Reached}
+              t2Reached={item.t2Reached}
+              t3Reached={item.t3Reached}
+            />
+          ))
+
+        )}
+
       </ScrollView>
+
     </View>
   );
 }
 
-const styles=StyleSheet.create({
-   scrollContent: {
+const styles = StyleSheet.create({
+
+  scrollContent: {
     paddingBottom: 120,
   },
-})
+
+  noTipsBox: {
+    marginTop: 80,
+    alignItems: "center",
+    paddingHorizontal: 30,
+  },
+
+  noTipsTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#1E2A78",
+    marginBottom: 8,
+  },
+
+  noTipsSub: {
+    fontSize: 14,
+    color: "#777",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+
+});

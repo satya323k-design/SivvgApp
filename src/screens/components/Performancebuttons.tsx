@@ -35,6 +35,7 @@ export default function Performancebuttons({
   onTabChange,
   onDurationChange,
 }: Props) {
+  
   const { isDark } = useTheme();
   const { reloadKey } =
     useContext(LanguageContext);
@@ -49,6 +50,7 @@ export default function Performancebuttons({
   const [showToPicker, setShowToPicker] =
     useState(false);
 
+    
   const formatDate = (date: Date) => {
     const day = date
       .getDate()
@@ -256,41 +258,33 @@ export default function Performancebuttons({
         </View>
       </View>
 
-      {/* ================= DATE PICKERS ================= */}
-      {showFromPicker && (
-        <DateTimePicker
-          value={fromDate || new Date()}
-          mode="date"
-          display={
-            Platform.OS === "ios"
-              ? "spinner"
-              : "default"
-          }
-          onChange={(event, date) => {
-            setShowFromPicker(false);
-            if (date) setFromDate(date);
-          }}
-        />
-      )}
-
+    {/* ================= DATE PICKERS ================= */}
       {showToPicker && (
         <DateTimePicker
           value={toDate || new Date()}
           mode="date"
-          minimumDate={
-            fromDate || undefined
-          }
-          display={
-            Platform.OS === "ios"
-              ? "spinner"
-              : "default"
-          }
+          minimumDate={fromDate || undefined}
+          display={Platform.OS === "ios" ? "spinner" : "default"}
           onChange={(event, date) => {
             setShowToPicker(false);
             if (date) setToDate(date);
           }}
         />
       )}
+
+      {/* DATE PICKERS */}
+      {showFromPicker && (
+        <DateTimePicker
+          value={fromDate || new Date()}
+          mode="date"
+          display={Platform.OS === "ios" ? "spinner" : "default"}
+          onChange={(event, date) => {
+            setShowFromPicker(false);
+            if (date) setFromDate(date);
+          }}
+        />
+      )}
+      
     </View>
   );
 } 

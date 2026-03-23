@@ -20,6 +20,11 @@ export const androidStyles = StyleSheet.create({
     elevation: 6,
   },
 
+emptyText: {
+  textAlign: "center",
+  marginTop: 40,
+  fontSize: 16,
+},
   rightSection: {
     width: "70%",
     alignItems: "center",

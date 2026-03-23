@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import {
   View,
   ScrollView,
@@ -13,27 +13,25 @@ import LinearGradient from "react-native-linear-gradient";
 
 import { useTheme } from "../../context/ThemeContext";
 
-import { bankData } from "../sectoraldata/bankData";
-import { pharmaData } from "../sectoraldata/pharmaData";
-import { itData } from "../sectoraldata/itData";
-import { moneyData } from "../sectoraldata/monerData";
-import { metalData } from "../sectoraldata/metalData";
-import { autoData } from "../sectoraldata/autoData";
-import { fmcgData } from "../sectoraldata/fmcData";
-
 import i18n from "../../i18n";
 import { LanguageContext } from "../../context/LanguageContext";
 
 import { androidStyles } from "./SectoralPanel.android.styles";
 import { iosStyles } from "./SectoralPanel.ios.styles";
+import SectoralService from "../../service/SectoralService";
 
 const styles = Platform.OS === "ios" ? iosStyles : androidStyles;
 
 export default function SectoralPanel() {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+
   const { isDark } = useTheme();
   const { reloadKey } = useContext(LanguageContext);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [sectors, setSectors] = useState<any[]>([]);
+  const [stocks, setStocks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
 
+  /* 🔹 Translation Keys */
   const sectorHeadingMap: any = {
     bank: "nifty_bank",
     pharma: "nifty_pharma",
@@ -52,20 +50,48 @@ export default function SectoralPanel() {
     { key: "metal", img: require("../../../assets/images/metal.png") },
     { key: "auto", img: require("../../../assets/images/auto.png") },
     { key: "fmcg", img: require("../../../assets/images/fmcg.png") },
+    { key: "default", img: require("../../../assets/images/fmcg.png") },
   ];
 
-  const sectorMap: any = {
-    bank: bankData,
-    pharma: pharmaData,
-    it: itData,
-    money: moneyData,
-    metal: metalData,
-    auto: autoData,
-    fmcg: fmcgData,
+  const sectorImageMap: any = {
+    BANK: require("../../../assets/images/bank.png"),
+    PHARMA: require("../../../assets/images/pharma.png"),
+    IT: require("../../../assets/images/it.png"),
+    FINANCIAL: require("../../../assets/images/moneybag.png"),
+    METAL: require("../../../assets/images/metal.png"),
+    AUTO: require("../../../assets/images/auto.png"),
+    FMCG: require("../../../assets/images/fmcg.png"),
+    DEFAULT: require("../../../assets/images/fmcg.png"),
+  };
+  const sectorApiMap: any = {
+    bank: "BANK",
+    pharma: "PHARMA",
+    it: "IT",
+    money: "FINANCIAL",
+    metal: "METAL",
+    auto: "AUTO",
+    fmcg: "FMCG",
   };
 
   const activeKey = icons[selectedIndex].key;
-  const activeData = sectorMap[activeKey];
+
+  /* 🔹 API CALL */
+  useEffect(() => {
+    loadSectorStocks();
+  }, [selectedIndex]);
+
+  const loadSectorStocks = async () => {
+    try {
+      setLoading(true);
+      const sectorType = sectorApiMap[activeKey];
+      const data = await SectoralService.getTodaySectorCompanies(sectorType);
+      setStocks(data);
+    } catch (error) {
+      console.log("Sector fetch error", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -90,11 +116,13 @@ export default function SectoralPanel() {
                         ? styles.activeCircleDark
                         : styles.activeCircle
                       : isDark
-                      ? styles.inactiveCircleDark
-                      : styles.inactiveCircle,
+                        ? styles.inactiveCircleDark
+                        : styles.inactiveCircle,
                   ]}
                 >
+
                   <Image source={item.img} style={styles.icon} />
+
                 </TouchableOpacity>
               );
             })}
@@ -111,25 +139,41 @@ export default function SectoralPanel() {
               {i18n.t(sectorHeadingMap[activeKey])}
             </Text>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {activeData.map((item: any, index: number) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.bankWhiteCard,
-                    isDark && {
-                      backgroundColor: "#121212",
-                      borderColor: "rgba(255,255,255,0.15)",
-                    },
-                  ]}
-                >
-                  <Image source={item.img} style={styles.bankLogo} />
-                  <Text style={[styles.bankText, isDark && { color: "#E5E7EB" }]}>
-                    {item.name}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
+          <ScrollView showsVerticalScrollIndicator={false}>
+  {!loading &&
+    stocks.map((item: any, index: number) => {
+      
+      const sector = item.sectorType?.toUpperCase() || "DEFAULT";
+
+      return (
+        <View
+          key={index}
+          style={[
+            styles.bankWhiteCard,
+            isDark && {
+              backgroundColor: "#121212",
+              borderColor: "rgba(255,255,255,0.15)",
+            },
+          ]}
+        >
+          <Image
+            source={sectorImageMap[sector] || sectorImageMap.DEFAULT}
+            style={styles.bankLogo}
+          />
+
+          <Text style={[styles.bankText, isDark && { color: "#E5E7EB" }]}>
+            {item.stockCode || "N/A"}
+          </Text>
+        </View>
+      );
+    })}
+
+  {!loading && stocks.length === 0 && (
+    <Text style={styles.emptyText}>
+      {i18n.t("no_tips_today")}
+    </Text>
+  )}
+</ScrollView>
           </LinearGradient>
 
           <View style={styles.noteFullWidth}>

@@ -62,14 +62,16 @@ export const androidStyles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 18,
     marginHorizontal: 10,
+    
   },
 
   targetBox: {
-    width: "32%",
+    width: "30%",
     backgroundColor: "#565E92",
     paddingVertical: 10,
     alignItems: "center",
-    borderRadius: 6,
+    
+    
   },
 
   targetBoxDark: {
@@ -87,6 +89,7 @@ export const androidStyles = StyleSheet.create({
   targetLabel: {
     color: "#fff",
     fontWeight: "700",
+    fontSize:16,
   },
 
   valuesRow: {
@@ -129,12 +132,13 @@ export const androidStyles = StyleSheet.create({
     height: "100%",
     backgroundColor: "#3E8E5B",
     borderRadius: 20,
+   
   },
 
   progressThumb: {
     position: "absolute",
     top: -2,
-    marginLeft: -14,
+    marginLeft: -24,
     width: 24,
     height: 24,
     backgroundColor: "#fff",

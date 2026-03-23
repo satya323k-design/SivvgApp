@@ -63,15 +63,15 @@ export default function Performance({ navigation }: any) {
 
           <ScrollView showsVerticalScrollIndicator={false}>
             {selectedTab === "Equity" && (
-              <Equity duration={selectedDuration} />
+              <Equity duration={selectedDuration} fromDate={null} toDate={null} />
             )}
 
             {selectedTab === "Futures" && (
-              <Futures duration={selectedDuration} />
+              <Futures duration={selectedDuration} fromDate={null} toDate={null} />
             )}
 
             {selectedTab === "Options" && (
-              <Options duration={selectedDuration} />
+              <Options duration={selectedDuration} fromDate={null} toDate={null} />
             )}
           </ScrollView>
         </View>

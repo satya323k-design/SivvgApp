@@ -104,12 +104,11 @@ android_version: "Android Version 0.1.0",
 
 notifications: "Notifications",
 notification_target_reached: "Target 1 reached successfully",
-
-notification_1_min_ago: "1 min ago",
-notification_7_mins_ago: "7 mins ago",
-notification_45_mins_ago: "45 mins ago",
-notification_1_hr_ago: "1 hr ago",
-
+no_notifications: "No Notifications",
+notification_just_now: "Just now",
+mins_ago: "mins ago",
+hr_ago: "hr ago",
+day_ago: "day ago",
 
 about_us: "About Us",
 why_choose_us: "Why choose us?",
@@ -204,7 +203,7 @@ nifty_financial: "Nifty Financial",
 nifty_metal: "Nifty Metal",
 nifty_auto: "Nifty Auto",
 nifty_fmcg: "Nifty FMCG",
-
+default: "Default",
 
 one_day: "1 Day",
 one_week: "1 Week",

@@ -1,32 +1,52 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import TipsCard from "../components/TipsCard";
 import { useTheme } from "../../context/ThemeContext";
 import i18n from "../../i18n"; // ✅ language import
+import PastPerformanceService from "../../service/PastPerformanceService";
 
 type DurationType = "1D" | "1W" | "1M";
+interface Props {
+  duration: DurationType;
+  fromDate: Date | null;
+  toDate: Date | null;
+}
 
-export default function Futures({ duration }: { duration: DurationType }) {
+export default function Futures({ duration,fromDate,toDate, }:Props){
+
+
   const { isDark } = useTheme(); // ✅ theme untouched
 
-  const futuresData: Record<DurationType, any[]> = {
-    "1D": [
-      { symbol: "BANKNIFTY", t1: 47850, t2: 47980, t3: 48120 },
-    ],
+  const getCurrentMonthShort = () => {
+  const months = [
+    "JAN","FEB","MAR","APR","MAY","JUN",
+    "JUL","AUG","SEP","OCT","NOV","DEC"
+  ];
+  return months[new Date().getMonth()];
+};
+  const [data, setData] = useState<any[]>([]);
 
-    "1W": [
-      { symbol: "BANKNIFTY", t1: 48200, t2: 48500, t3: 48850 },
-      { symbol: "NIFTY", t1: 21980, t2: 22150, t3: 22300 },
-    ],
+  useEffect(() => {
+    loadData();
+  }, [duration, fromDate, toDate]);
 
-    "1M": [
-      { symbol: "BANKNIFTY", t1: 49000, t2: 49500, t3: 50100 },
-      { symbol: "NIFTY", t1: 22500, t2: 22900, t3: 23300 },
-    ],
-  };
+  const loadData = async () => {
+    try {
+      let res;
 
-  const data = futuresData[duration];
-
+      if (fromDate && toDate) {
+        res = await PastPerformanceService.getTipsByDate(
+          "FUTURES",
+          fromDate.toISOString().split("T")[0],
+          toDate.toISOString().split("T")[0]
+        );
+      } else {
+        res = await PastPerformanceService.getTips("FUTURES", duration);
+      }      setData(res);
+    } catch (e) {
+      console.log("❌ FUTURES FETCH ERROR:", e);
+    }
+  }  
   return (
     <View>
       {/* ✅ THEME + LANGUAGE (NO THEME MODIFIED) */}
@@ -40,14 +60,19 @@ export default function Futures({ duration }: { duration: DurationType }) {
       </Text>
 
       {data.map((item, index) => (
-        <TipsCard
+          <TipsCard
           key={index}
-          symbol={item.symbol}
-          t1={item.t1}
-          t2={item.t2}
-          t3={item.t3}
-          isBuy
-        />
+        //symbol={item.stockCode}
+    symbol={`${item.stockCode.split(".")[0].toUpperCase()} ${getCurrentMonthShort()} - ${item.stockPrice}`}
+        //stockPrice={item.stockPrice}
+        isBuy={item.stockType === "BUY"}
+        t1={item.t1}
+        t2={item.t2}
+        t3={item.t3}
+        t1Reached={item.t1Reached}
+        t2Reached={item.t2Reached}
+        t3Reached={item.t3Reached}
+      />
       ))}
     </View>
   );

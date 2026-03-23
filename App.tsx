@@ -1,4 +1,4 @@
-import React, { useEffect, useContext } from "react";
+import React, { useEffect, useContext, useRef } from "react";
 import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -20,7 +20,7 @@ import OtpScreen from "./src/screens/OtpScreen";
 import ChangePasswordScreen from "./src/screens/ChangePassword";
 import SuccessScreen from "./src/screens/Success";
 import WelcomeOfferScreen from "./src/screens/Welcome";
-import OtpScreen1 from "./src/screens/OtpScreen1";
+
 import Profile from "./src/menu/Profile";
 import AppPreference from "./src/menu/AppPreference";
 import ChangeLanguage from "./src/menu/ChangeLanguage";
@@ -28,21 +28,55 @@ import Themes from "./src/menu/Themes";
 import Fonts from "./src/menu/Fonts";
 import About from "./src/menu/About";
 import Logout from "./src/menu/Logout";
+import FCMService from "./src/service/fcmService";
+import PortfolioPreview from "./src/screens/PortfolioPreview";
+import ImportantNoticeScreen from "./src/screens/ImportantNoticeScreen";
 
 const Stack = createNativeStackNavigator();
 
 // ✅ Inner component to use theme context
 function AppNavigator() {
   const { isDark } = useContext(ThemeContext); // ✅ get current theme from context
-    const { reloadKey } = useContext(LanguageContext);
+  const { reloadKey } = useContext(LanguageContext);
+
+
+  const navigationRef = useRef<any>(null);
+
+  useEffect(() => {
+
+    const setupFCM = async () => {
+
+      await FCMService.requestPermission();
+
+      await FCMService.registerToken();
+
+      // 🔥 Foreground notification listener
+      const unsubscribe = FCMService.listenForeground((message: any) => {
+        console.log("🔥 Foreground push:", message);
+      });
+
+      // 🔥 Notification click navigation
+      if (navigationRef.current) {
+        FCMService.handleNotificationOpen(navigationRef.current);
+      }
+
+      return unsubscribe;
+
+    };
+
+    setupFCM();
+
+  }, []);
 
   return (
-    <NavigationContainer theme={isDark ? DarkTheme : DefaultTheme}> {/* ✅ PASS theme here */}
-      key={reloadKey} {/* ✅ re-mount navigator on language change */}
+    <NavigationContainer
+      ref={navigationRef}
+      theme={isDark ? DarkTheme : DefaultTheme}
+      key={reloadKey}
+    >
       <Stack.Navigator
         initialRouteName="SplashScreen"
-        screenOptions={{ headerShown: false }}
-      >
+        screenOptions={{ headerShown: false }}>
         <Stack.Screen name="SplashScreen" component={SplashScreen} />
         <Stack.Screen name="LanguageScreen" component={LanguageScreen} />
         <Stack.Screen name="Welcome" component={WelcomeOfferScreen} />
@@ -52,7 +86,6 @@ function AppNavigator() {
         <Stack.Screen name="OtpVerification" component={OtpScreen} />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
         <Stack.Screen name="Success" component={SuccessScreen} />
-        <Stack.Screen name="OtpVerification1" component={OtpScreen1} />
         <Stack.Screen name="Profile" component={Profile} />
         <Stack.Screen name="AppPreference" component={AppPreference} />
         <Stack.Screen name="ChangeLanguage" component={ChangeLanguage} />
@@ -61,23 +94,25 @@ function AppNavigator() {
         <Stack.Screen name="About" component={About} />
         <Stack.Screen name="Logout" component={Logout} />
         <Stack.Screen name="Tabs" component={DrawerNavigator} />
+        <Stack.Screen name="PortfolioPreview" component={PortfolioPreview}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="ImportantNotice" component={ImportantNoticeScreen}/>
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
 
 export default function App() {
-  // useEffect(() => {
-  //   loadLanguage();
-  // }, []);
-
+ 
   return (
-    <ThemeProvider>
+   
+      <ThemeProvider>
       <FontProvider>
         <SafeAreaProvider>
-           <LanguageProvider>
-          <AppNavigator /> {/* ✅ use inner component to access theme context */}
-           </LanguageProvider>
+          <LanguageProvider>
+            <AppNavigator />
+          </LanguageProvider>
         </SafeAreaProvider>
       </FontProvider>
     </ThemeProvider>

@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ImageBackground,
   Platform,
+  Alert,
 } from "react-native";
 
 import LinearGradient from "react-native-linear-gradient";
@@ -17,6 +18,7 @@ import { LanguageContext } from "../context/LanguageContext";
 
 import { androidStyles } from "./ForgotPassword.android.styles";
 import { iosStyles } from "./ForgotPassword.ios.styles";
+import AuthService from "../service/AuthService"; 
 
 const styles = Platform.OS === "ios" ? iosStyles : androidStyles;
 
@@ -54,12 +56,31 @@ export default function ForgotPassword({ navigation }: any) {
     return true;
   };
 
-  const handleSendOtp = () => {
-    if (validateInput()) {
-      navigation.navigate("OtpVerification");
-    }
-  };
+ const handleSendOtp = async () => {
+  if (!validateInput()) return;
 
+  try {
+    const response = await AuthService.sendForgotOtp({
+      emailorphoneNumber: value.trim(),
+    });
+
+    if (!response) {
+      Alert.alert("Error", "Failed to send OTP");
+      return;
+    }
+
+    Alert.alert("Success", "OTP sent successfully");
+
+    // 🔥 IMPORTANT — PASS USERID + FLOW
+    navigation.navigate("OtpVerification", {
+      userId: response,     // 🔥 FROM BACKEND
+      flow: "CHANGE_PASSWORD",
+    });
+
+  } catch (error) {
+    Alert.alert("Error", "Failed to send OTP");
+  }
+  }
   return (
     <View key={reloadKey} style={{ flex: 1 }}>
       <ImageBackground
